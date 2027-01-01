@@ -190,20 +190,96 @@ def test_world_router_endpoints(tmp_path: Path) -> None:
 
     vm_get = client.get("/api/v1/world/vm/status")
     assert vm_get.status_code == 200
+    scripts = vm_get.json()["bootstrap_scripts"]
+    assert scripts["runpod_linux_stream"] == "scripts/setup_runpod_ue5.sh"
+    assert scripts["vr_autosave"] == "scripts/vr_autosave.sh"
     vm_set = client.post(
         "/api/v1/world/vm/connect",
         json={
-            "provider": "tensordock_windows",
+            "provider": "runpod_rtx4090",
             "unreal_mcp_url": "http://127.0.0.1:8000/mcp",
             "pixel_stream_url": "http://127.0.0.1:8088",
             "mock_mode": True,
         },
     )
     assert vm_set.status_code == 200
-    assert vm_set.json()["vm"]["provider"] == "tensordock_windows"
+    assert vm_set.json()["vm"]["provider"] == "runpod_rtx4090"
 
     bad_asset = client.post(
         "/api/v1/world/assets/upload",
         files={"file": ("evil.sh", b"echo hi", "text/plain")},
     )
     assert bad_asset.status_code == 400
+
+
+def test_runpod_vr_pod_helpers_and_autosave(tmp_path: Path) -> None:
+    import subprocess
+    from scripts.runpod_vr_pod import build_deploy_input, format_gpu_pricing
+
+    sample_gpus = [
+        {
+            "id": "NVIDIA GeForce RTX 4090",
+            "displayName": "RTX 4090",
+            "memoryInGb": 24,
+            "securePrice": 0.69,
+            "communityPrice": 0.39,
+            "secureSpotPrice": 0.35,
+            "communitySpotPrice": 0.24,
+            "lowestPrice": {"uninterruptablePrice": 0.39, "minimumBidPrice": 0.24, "stockStatus": "High"},
+        },
+        {
+            "id": "NVIDIA A40",
+            "displayName": "A40",
+            "memoryInGb": 48,
+            "securePrice": 0.79,
+            "communityPrice": 0.49,
+            "lowestPrice": {"uninterruptablePrice": 0.49, "minimumBidPrice": 0.29, "stockStatus": "Medium"},
+        },
+    ]
+    matched = format_gpu_pricing(sample_gpus, "RTX 4090")
+    assert len(matched) == 1
+    assert matched[0]["community_on_demand_hr"] == 0.39
+    assert matched[0]["lowest_spot_hr"] == 0.24
+
+    payload = build_deploy_input(
+        name="visi-ue5-world",
+        gpu_type_id="NVIDIA GeForce RTX 4090",
+        cloud_type="COMMUNITY",
+        volume_gb=100,
+        container_disk_gb=40,
+        network_volume_id="vol_12345",
+        image_name="runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04",
+    )
+    assert payload["networkVolumeId"] == "vol_12345"
+    assert payload["volumeInGb"] == 0
+    assert "8088/http" in payload["ports"]
+
+    # Verify vr_autosave.sh --once creates a snapshot of vr_worlds & UE5 config
+    app_dir = tmp_path / "VISI"
+    (app_dir / "data" / "vr_worlds").mkdir(parents=True)
+    (app_dir / "data" / "vr_worlds" / "state.json").write_text('{"active_world_id": "test"}', encoding="utf-8")
+    ue_dir = tmp_path / "UE5Project"
+    (ue_dir / "Config").mkdir(parents=True)
+    (ue_dir / "Config" / "DefaultEditorPerProjectUserSettings.ini").write_text("bAutoSaveEnable=True\n", encoding="utf-8")
+    backup_dir = tmp_path / "backups"
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "vr_autosave.sh"
+    res = subprocess.run(
+        ["bash", str(script), "--once"],
+        env={
+            "PATH": "/usr/bin:/bin",
+            "WORKSPACE_DIR": str(tmp_path),
+            "APP_DIR": str(app_dir),
+            "UE_PROJECT_DIR": str(ue_dir),
+            "BACKUP_DIR": str(backup_dir),
+        },
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "Snapshot (manual) saved" in res.stdout
+    snapshots = list(backup_dir.glob("snapshot_*"))
+    assert len(snapshots) == 1
+    assert (snapshots[0] / "vr_worlds" / "state.json").is_file()
+    assert (snapshots[0] / "ue5" / "Config" / "DefaultEditorPerProjectUserSettings.ini").is_file()
+

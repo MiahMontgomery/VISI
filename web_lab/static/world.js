@@ -1035,6 +1035,10 @@ async function initApp() {
     navigator.clipboard?.writeText($("splatPromptText").textContent || "");
     showToast("Copied Gaussian Splat prompt!");
   });
+  $("copyRunpodScriptBtn")?.addEventListener("click", () => {
+    navigator.clipboard?.writeText($("runpodScriptCmd").textContent || "");
+    showToast("Copied RunPod RTX 4090 bootstrap command!");
+  });
   $("copyWinScriptBtn").addEventListener("click", () => {
     navigator.clipboard?.writeText($("winScriptCmd").textContent || "");
     showToast("Copied Windows UE5 VM bootstrap command!");

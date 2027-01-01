@@ -485,7 +485,10 @@ class WorldDirector:
             "detail": probe_detail,
             "bootstrap_scripts": {
                 "windows_vm": "scripts/setup_ue5_vm.ps1",
+                "runpod_linux_stream": "scripts/setup_runpod_ue5.sh",
                 "vast_linux_stream": "scripts/setup_vast_ue5_stream.sh",
+                "vr_autosave": "scripts/vr_autosave.sh",
+                "runpod_cli": "scripts/runpod_vr_pod.py",
             },
             "recommended_regions": ["Toronto (ca-central)", "Montreal", "US-East (Virginia/Ohio)"],
             "unreal_mock_active": bool(getattr(unreal_client, "mock_mode", cfg["mock_mode"])),

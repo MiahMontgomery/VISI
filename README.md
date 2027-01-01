@@ -23,6 +23,13 @@ Modular, local-first Python backend and iPad-optimized web UI where agent identi
 | `gaming/mindcraft_bridge.py` | Mindcraft co-op JSON profile generator mapping YAML personas to `LLM_BASE_URL` and isolated Mem0 namespaces |
 | `audio/mixer.py` | Pure-NumPy spatial audio pipeline with `[SFX: <tag>]` regex parser, open-source TTS client (Kokoro/Orpheus/F5-TTS), and equal-power WAV crossfading |
 | `web_lab/` | FastAPI API + iPad Safari / Apple Pencil UI with Excalidraw (plus native pressure-sensitive fallback), tabbed PhET / Falstad / Desmos simulators, and vision handwriting grading |
+| `vr/science_engine.py` | Real SymPy/SciPy chemistry, 4-DOF robotics IK & 96-well sequencing, B-DNA, quantum orbitals, and ODE solvers |
+| `vr/world_director.py` & `vr/world_router.py` | VISI World (`/world`) persistent scene presets, prompt/vibe-photo generator, `.glb`/`.vrm`/`.splat` uploads, and Cloud GPU VM config |
+| `finance/` | 2FA-locked personal CFO & investment portal (`/finance`) with SimpleFIN, SnapTrade, Wise, CSV import, budgets, and alert ingestion |
+| `health/` | Session-gated Apple iOS Health Hub (`/health-hub`) with Shortcuts/Health Auto Export webhook & meal photo calorie estimator |
+| `news_show/` | Session-gated Morning Desk 8-segment rundown studio (`/show`) with live RSS feeds, prop cues, and optional TTS narration |
+| `scripts/setup_runpod_ue5.sh` & `scripts/vr_autosave.sh` | RunPod RTX 4090 UE5.5 Pixel Streaming bootstrap + SIGTERM-safe persistent volume & cloud autosave daemon |
+| `scripts/runpod_vr_pod.py` | Read-only-by-default RunPod GraphQL CLI for live RTX 4090 pricing, Network Volumes, and explicit `--confirm-spend` pod deployment |
 | `scripts/distill_persona.py` | Standalone CLI that distills `/raw_logs/*.{json,txt}` into `/personas/<agent_id>.yaml` and seeds facts into the agent's namespace |
 | `scripts/runpod_handler.py` | RunPod Serverless worker wrapper for text & multimodal vision jobs |
 
@@ -34,7 +41,13 @@ Modular, local-first Python backend and iPad-optimized web UI where agent identi
    ```bash
    uvicorn main:app --host 0.0.0.0 --port 8000 --reload
    ```
-4. Open the iPad STEM Lab at `http://<host>:8000/lab`.
+4. Open the web hubs:
+   - `/hub` — Unified Companion Hub
+   - `/lab` — iPad Interactive STEM Lab UI
+   - `/world` — VISI 3D VR & Science World Studio
+   - `/finance` — 2FA-Protected Finance & Budget Portal
+   - `/health-hub` — Apple iOS Health & Meal Photo Hub
+   - `/show` — The Morning Desk News Show Studio
 
 ## Persona YAML Schema
 
@@ -76,6 +89,10 @@ python3 scripts/distill_persona.py \
 - `POST /api/v1/vr/action` — Trigger VRChat/Resonite avatar emotions, movement, gaze, spatial position, and lip-sync visemes
 - `GET /api/v1/vr/mcp/tools` — List MCP tool schemas for avatar control and Unreal scene direction
 - `POST /api/v1/vr/scene/{tool_name}` — Call Unreal MCP scene tools (`set_lighting_mood`, `spawn_asset`, `arrange_room_preset`, `capture_viewport_screenshot`)
+- `GET /world` & `/api/v1/world/*` — VISI 3D VR & Science World Studio (presets, chemistry/robotics/bio-math solvers, prompt-to-world generator, 3D asset uploads, Cloud GPU VM settings)
+- `GET /finance` & `/api/v1/finance/*` — 2FA-locked Finance Portal, live snapshots, budgets, and bank alert ingestion
+- `GET /health-hub` & `/api/v1/health/*` — Apple iOS Health webhook, daily summary, and meal photo calorie estimation
+- `GET /show` & `/api/v1/show/*` — Morning Desk 8-segment news show generator and TTS playback
 - `GET /api/v1/gaming/mindcraft/profiles` & `/{agent_id}` — Generate Mindcraft co-op agent JSON profiles from YAML personas
 - `POST /api/v1/audio/synthesize` — Synthesize speech + crossfaded `[SFX: <tag>]` WAV audio
 - `POST /api/v1/scheduler/trigger/{agent_id}` — Manually trigger a proactive check-in
@@ -85,6 +102,22 @@ python3 scripts/distill_persona.py \
 - `POST /api/v1/call/start`, `POST /api/v1/call/{session_id}/turn`, `POST /api/v1/call/{session_id}/end` — FaceTime-style video call lifecycle
 - `GET /api/lab/personas` & `GET /api/lab/simulators` — Lab metadata
 - `POST /api/lab/grade` — Submit handwritten canvas PNG for persona-aware vision grading
+
+## Cloud GPU VR World (RunPod / TensorDock / Vast.ai)
+
+Check live RunPod RTX 4090 availability, pricing, and existing Network Volumes (read-only):
+
+```bash
+RUNPOD_API_KEY=<your-key> python3 scripts/runpod_vr_pod.py check --gpu "RTX 4090"
+```
+
+Bootstrap a RunPod RTX 4090 Pod with a persistent `/workspace` Network Volume and SIGTERM-safe autosave daemon:
+
+```bash
+bash scripts/setup_runpod_ue5.sh
+```
+
+For Windows RTX VMs (TensorDock / AirGPU / Shadow PC Power), run `scripts/setup_ue5_vm.ps1`.
 
 ## Docker & RunPod Deployment
 
