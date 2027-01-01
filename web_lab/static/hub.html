@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VISI Companion Hub — FaceTime, VR Worlds &amp; Labs</title>
+  <link rel="stylesheet" href="/lab/static/hub.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <h1>Companion Hub</h1>
+      <span class="pill" id="activityPill">Loading presence...</span>
+    </div>
+
+    <div class="controls">
+      <label class="field" for="agentSelect">
+        <span>Persona</span>
+        <select id="agentSelect" aria-label="Active Persona"></select>
+      </label>
+      <a class="nav-btn active" href="/hub">Hub</a>
+      <a class="nav-btn" href="/world">VR World</a>
+      <a class="nav-btn" href="/finance">Finance</a>
+      <a class="nav-btn" href="/health-hub">Health</a>
+      <a class="nav-btn" href="/show">Morning Show</a>
+      <a class="nav-btn" href="/lab">STEM Lab</a>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Left Column: FaceTime Neural Video Call & Ambient Room Presence -->
+    <section class="panel" aria-label="FaceTime Video Call">
+      <div class="panel-head">
+        <h2>FaceTime Video Call</h2>
+        <span id="callStatus" class="status-tag">Idle</span>
+      </div>
+
+      <div class="video-stage">
+        <img id="videoFrame" alt="Live companion video frame" class="video-frame" />
+        <div id="videoPlaceholder" class="video-placeholder">
+          Start a call to see your companion in their room with synced voice &amp; expressions.
+        </div>
+        <div class="video-hud">
+          <span id="hudEmotion">EMO: neutral</span>
+          <span id="hudProvider">mock</span>
+        </div>
+      </div>
+
+      <div class="activity-bar">
+        <label class="field grow" for="activitySelect">
+          <span>Room Activity</span>
+          <select id="activitySelect"></select>
+        </label>
+        <button id="updateActivityBtn" class="btn secondary" type="button">Set Room</button>
+      </div>
+
+      <div class="call-actions">
+        <button id="startCallBtn" class="btn primary" type="button">Start Call</button>
+        <button id="endCallBtn" class="btn danger" type="button" disabled>Hang Up</button>
+        <button id="micBtn" class="btn secondary" type="button" title="Voice input">Mic</button>
+        <audio id="callAudio" controls class="audio-player hidden"></audio>
+      </div>
+
+      <div id="transcript" class="transcript" aria-live="polite">
+        <p class="muted">Call transcript will appear here.</p>
+      </div>
+
+      <form id="turnForm" class="chat-bar">
+        <input id="turnInput" type="text" placeholder="Say something on the call..." autocomplete="off" />
+        <button id="sendTurnBtn" class="btn primary" type="submit" disabled>Send</button>
+      </form>
+    </section>
+
+    <!-- Right Column: Photorealistic VR World Director & Cross-Platform Ecosystem -->
+    <section class="panel" aria-label="Photorealistic VR World Director">
+      <div class="panel-head">
+        <h2>Unreal Engine 5 VR World Director</h2>
+        <span id="vrStatus" class="status-tag">Mock MCP Ready</span>
+      </div>
+
+      <div class="viewport-wrap">
+        <img id="vrScreenshot" alt="Unreal viewport preview" class="vr-preview" />
+        <div id="vrEmpty" class="video-placeholder">
+          Choose a VR world preset to load lighting, assets, and preview the viewport.
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h3>VR Worlds &amp; Environments</h3>
+        <div class="chip-grid" id="worldButtons">
+          <button class="chip-btn" data-preset="mountain_hike_trail" type="button">Mountain Hike Trail</button>
+          <button class="chip-btn" data-preset="chemistry_lab_realistic" type="button">Realistic Chemistry Lab</button>
+          <button class="chip-btn" data-preset="cozy_date_lounge" type="button">Cozy Date Lounge</button>
+          <button class="chip-btn" data-preset="pool_hall_arcade" type="button">Pool Hall Arcade</button>
+          <button class="chip-btn" data-preset="rooftop_cinema" type="button">Rooftop Cinema</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h3>Chemistry Lab Reactions (Niagara VFX)</h3>
+        <div class="chip-grid" id="reactionButtons">
+          <button class="chip-btn chem" data-reaction="elephant_toothpaste" type="button">Elephant Toothpaste</button>
+          <button class="chip-btn chem" data-reaction="copper_flame_test" type="button">Copper Flame Test</button>
+          <button class="chip-btn chem" data-reaction="luminol_chemiluminescence" type="button">Luminol Glow</button>
+          <button class="chip-btn chem" data-reaction="acid_base_titration" type="button">Titration Endpoint</button>
+          <button class="chip-btn chem" data-reaction="thermite_spark" type="button">Thermite Spark</button>
+        </div>
+        <div id="reactionInfo" class="info-card hidden"></div>
+      </div>
+
+      <div class="section-block">
+        <h3>3D Gaussian Splat Scan Loader</h3>
+        <div class="splat-bar">
+          <input id="splatPath" type="text" value="/Game/Scans/Apartment_Splat.ply" aria-label="Gaussian Splat Asset Path" />
+          <button id="loadSplatBtn" class="btn secondary" type="button">Load Splat</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h3>Cross-Platform Ecosystem (Same Persona &amp; Memory)</h3>
+        <div class="eco-row">
+          <a class="btn secondary" href="/lab">Open iPad STEM Lab</a>
+          <button id="previewMindcraftBtn" class="btn secondary" type="button">Mindcraft Profile JSON</button>
+          <button id="syncAudio2FaceBtn" class="btn secondary" type="button">Push Audio2Face</button>
+        </div>
+        <pre id="ecoOutput" class="code-box hidden"></pre>
+      </div>
+    </section>
+
+    <!-- Full-Width: Obsidian Markdown Memory Vault Editor -->
+    <section class="panel vault-panel" aria-label="Obsidian Memory Vault">
+      <div class="panel-head">
+        <h2>Obsidian Memory Vault</h2>
+        <span id="vaultStatus" class="status-tag">Markdown + Wikilinks</span>
+      </div>
+
+      <div class="vault-bar">
+        <select id="vaultNoteSelect" aria-label="Vault Note"></select>
+        <input id="vaultNewPath" type="text" placeholder="Topics/Preferences.md" aria-label="New note path" />
+        <input id="vaultFileInput" type="file" accept=".md,.txt,text/markdown,text/plain" class="hidden" aria-label="Upload Markdown or text note" />
+        <button id="vaultNewBtn" class="btn secondary" type="button">New / Open</button>
+        <button id="vaultUploadBtn" class="btn secondary" type="button">Upload .md / .txt</button>
+        <button id="vaultSaveBtn" class="btn secondary" type="button">Save Note</button>
+        <button id="vaultActivateBtn" class="btn primary" type="button">Activate as Personality</button>
+      </div>
+
+      <textarea
+        id="vaultEditor"
+        class="vault-editor"
+        rows="9"
+        aria-label="Obsidian Markdown note editor"
+        placeholder="Edit Obsidian Markdown with YAML frontmatter and [[wikilinks]]..."
+      ></textarea>
+      <div id="vaultLinks" class="muted"></div>
+
+      <details class="new-persona-box">
+        <summary>+ Create New Persona (Separate Number &amp; Memory)</summary>
+        <div class="new-persona-grid">
+          <input id="newAgentId" type="text" placeholder="Agent ID (e.g. alex)" aria-label="New agent ID" />
+          <input id="newDisplayName" type="text" placeholder="Display Name (e.g. Alex)" aria-label="New display name" />
+          <input id="newAgentHandle" type="text" placeholder="Phone / Handle (+15551234567)" aria-label="New phone or handle" />
+          <input id="newAgentCron" type="text" value="0 19 * * *" placeholder="Cron (optional)" aria-label="Check-in cron schedule" />
+          <button id="createPersonaBtn" class="btn primary" type="button">Create Persona</button>
+        </div>
+        <div id="newPersonaStatus" class="muted"></div>
+      </details>
+    </section>
+  </main>
+
+  <script type="module" src="/lab/static/hub.js"></script>
+</body>
+</html>

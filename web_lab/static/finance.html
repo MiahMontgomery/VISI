@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VISI Finance — Private Audit &amp; Portfolio Portal</title>
+  <link rel="stylesheet" href="/lab/static/finance.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <h1>Finance Portal</h1>
+      <span id="modeBadge" class="pill">Read-Only Guard</span>
+    </div>
+    <nav class="controls" aria-label="Workspace navigation">
+      <a class="nav-btn" href="/hub">Hub</a>
+      <a class="nav-btn" href="/world">VR World</a>
+      <a class="nav-btn active" href="/finance">Finance</a>
+      <a class="nav-btn" href="/health-hub">Health</a>
+      <a class="nav-btn" href="/show">Morning Show</a>
+      <a class="nav-btn" href="/lab">STEM Lab</a>
+      <button id="syncNowBtn" class="btn secondary hidden" type="button">Sync Now</button>
+      <button id="logoutBtn" class="btn danger hidden" type="button">Sign Out</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Security Gate: First-time Setup or Returning Login -->
+    <section id="authGate" class="auth-card hidden" aria-label="Finance portal authentication">
+      <div class="auth-head">
+        <span class="lock-icon" aria-hidden="true">&#128274;</span>
+        <div>
+          <h2 id="authTitle">Protected Finance Vault</h2>
+          <p id="authSubtitle" class="muted">Sign in with your master password and 6-digit authenticator code.</p>
+        </div>
+      </div>
+
+      <!-- Setup Step 1 -->
+      <form id="setupForm" class="auth-form hidden" autocomplete="on">
+        <label class="form-field">
+          <span>Create Master Password (10+ characters)</span>
+          <input id="setupPassword" type="password" minlength="10" required autocomplete="new-password" placeholder="Strong unique passphrase" />
+        </label>
+        <label class="form-field">
+          <span>Confirm Password</span>
+          <input id="setupPasswordConfirm" type="password" minlength="10" required autocomplete="new-password" placeholder="Re-enter passphrase" />
+        </label>
+        <button class="btn primary full" type="submit">Generate 2FA Authenticator Secret</button>
+      </form>
+
+      <!-- Setup Step 2 -->
+      <form id="verifySetupForm" class="auth-form hidden" autocomplete="off">
+        <div class="secret-box">
+          <p class="secret-label">Scan with Google Authenticator (or enter the key below manually):</p>
+          <img id="totpQrImg" class="qr-img hidden" alt="Scan this QR code with Google Authenticator" />
+          <code id="totpSecretDisplay" class="secret-code"></code>
+          <a id="otpauthLink" class="small-link" href="#">Open in Authenticator App</a>
+        </div>
+        <div id="initialIngestBox" class="secret-box hidden">
+          <p class="secret-label">Save your one-time Live Alert Bearer Token (for email forwarding / iOS Shortcut):</p>
+          <code id="initialIngestDisplay" class="secret-code"></code>
+        </div>
+        <label class="form-field">
+          <span>Enter 6-digit code from your Authenticator</span>
+          <input id="verifyTotpInput" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="123456" />
+        </label>
+        <button class="btn primary full" type="submit">Verify 2FA &amp; Unlock Portal</button>
+      </form>
+
+      <!-- Returning Login -->
+      <form id="loginForm" class="auth-form hidden" autocomplete="on">
+        <label class="form-field">
+          <span>Master Password</span>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Master password" />
+        </label>
+        <label class="form-field">
+          <span>6-Digit Authenticator Code</span>
+          <input id="loginTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="123456" />
+        </label>
+        <button class="btn primary full" type="submit">Unlock Finance Portal</button>
+      </form>
+
+      <p id="authMessage" class="status-msg" aria-live="polite"></p>
+    </section>
+
+    <!-- Authenticated Dashboard -->
+    <div id="dashboardView" class="dashboard hidden">
+      <p id="toastBar" class="toast hidden" aria-live="polite"></p>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Financial summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Net Worth</span>
+          <strong id="kpiNetWorth" class="kpi-value">$0.00</strong>
+          <span id="kpiMonth" class="muted">CAD</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Cash &amp; Chequing</span>
+          <strong id="kpiCash" class="kpi-value">$0.00</strong>
+          <span class="muted">Tracked liquid balances</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Investments</span>
+          <strong id="kpiInvestments" class="kpi-value">$0.00</strong>
+          <span class="muted">Wealthsimple &amp; brokerage</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">MTD Spend</span>
+          <strong id="kpiSpend" class="kpi-value">$0.00</strong>
+          <span id="kpiEarnings" class="muted">Earned: $0.00</span>
+        </article>
+        <article class="kpi-card warn-accent">
+          <span class="kpi-label">Undeposited Cash</span>
+          <strong id="kpiUndeposited" class="kpi-value">$0.00</strong>
+          <button id="markDepositedBtn" class="btn mini secondary" type="button">Mark Deposited</button>
+        </article>
+        <article class="kpi-card info-accent">
+          <span class="kpi-label">Tax Reserve Unmoved</span>
+          <strong id="kpiTaxReserve" class="kpi-value">$0.00</strong>
+          <button id="markTaxMovedBtn" class="btn mini secondary" type="button">Mark Moved</button>
+        </article>
+      </section>
+
+      <div class="grid-2">
+        <!-- Budgets -->
+        <section class="panel" aria-label="Monthly budgets">
+          <div class="panel-head">
+            <h2>Monthly Budgets</h2>
+            <button id="autoBuildBudgetsBtn" class="btn mini secondary" type="button">Auto-Build Budgets</button>
+          </div>
+          <div id="budgetList" class="budget-list"></div>
+          <form id="budgetForm" class="inline-form">
+            <input id="budgetCategory" type="text" placeholder="Category (e.g. dining)" required aria-label="Budget category" />
+            <input id="budgetLimit" type="number" step="0.01" min="0" placeholder="Monthly $" required aria-label="Monthly limit" />
+            <button class="btn primary" type="submit">Save Budget</button>
+          </form>
+        </section>
+
+        <!-- Quick Log Purchase or Earning -->
+        <section class="panel" aria-label="Quick transaction entry">
+          <div class="panel-head">
+            <h2>Log Purchase / Earning</h2>
+            <span class="muted">Instant audit &amp; tax split</span>
+          </div>
+          <form id="txForm" class="stack-form">
+            <div class="inline-form">
+              <select id="txKind" aria-label="Entry type">
+                <option value="purchase">Purchase</option>
+                <option value="earning">Bank / E-Transfer Earning</option>
+                <option value="cash_earning">Cash Earning (Remind to Deposit)</option>
+              </select>
+              <input id="txAmount" type="number" step="0.01" min="0.01" placeholder="Amount CAD" required aria-label="Amount in CAD" />
+            </div>
+            <div class="inline-form">
+              <input id="txMerchant" type="text" placeholder="Merchant or income source" required aria-label="Merchant or source" />
+              <input id="txCategory" type="text" placeholder="Category (optional)" aria-label="Category" />
+            </div>
+            <button class="btn primary" type="submit">Log &amp; Audit Now</button>
+          </form>
+          <div class="sub-head">
+            <h3>Recent Audit Alerts</h3>
+          </div>
+          <div id="alertsList" class="alerts-list"></div>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <!-- Proposals Queue -->
+        <section class="panel" aria-label="Action proposals">
+          <div class="panel-head">
+            <h2>Action &amp; Investment Proposals</h2>
+            <span id="execModeTag" class="status-tag">Read-Only</span>
+          </div>
+          <div id="proposalsList" class="proposals-list"></div>
+        </section>
+
+        <!-- Wealthsimple Portfolio -->
+        <section class="panel" aria-label="Portfolio holdings">
+          <div class="panel-head">
+            <h2>Portfolio Holdings &amp; Targets</h2>
+            <span class="muted">Wealthsimple / SnapTrade</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Qty</th>
+                  <th>Value</th>
+                  <th>Class</th>
+                </tr>
+              </thead>
+              <tbody id="holdingsBody"></tbody>
+            </table>
+          </div>
+          <form id="targetsForm" class="inline-form">
+            <input id="targetInput" type="text" placeholder="XEQT:80, VFV:20" aria-label="Target allocations" />
+            <button class="btn secondary" type="submit">Set Targets</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Full Historical Audit & Recurring Subscriptions -->
+      <section id="fullAuditPanel" class="panel" aria-label="Full account audit and recurring subscriptions">
+        <div class="panel-head">
+          <h2>Full Account Audit &amp; Category Breakdown (All History)</h2>
+          <div class="proposal-actions">
+            <button id="runFullAuditBtn" class="btn mini secondary" type="button">Run Full Audit</button>
+            <button id="applyRecommendedBtn" class="btn mini primary" type="button">Apply Recommended Budgets</button>
+          </div>
+        </div>
+        <div id="auditSummaryRow" class="kpi-grid"></div>
+        <div>
+          <h3 class="muted">Category &rarr; Merchant Breakdown (tap any category to expand)</h3>
+          <div id="categoryBreakdownList" class="alerts-list"></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h3 class="muted">Top Merchants</h3>
+            <div id="topMerchantsList" class="alerts-list"></div>
+          </div>
+          <div>
+            <h3 class="muted">Detected Recurring Charges</h3>
+            <div id="recurringList" class="alerts-list"></div>
+          </div>
+        </div>
+        <form id="merchantRuleForm" class="inline-form">
+          <input id="rulePattern" type="text" placeholder="Merchant keyword(s), comma-separated (e.g. tesla, chargepoint, insurance)" required aria-label="Merchant keyword" />
+          <input id="ruleCategory" type="text" placeholder="Category (e.g. luna, debts, groceries)" required aria-label="Target category" />
+          <button class="btn secondary" type="submit">Save Rule &amp; Re-Categorize</button>
+        </form>
+      </section>
+
+      <!-- Credit Score & Utilization Tracker -->
+      <section id="creditPanel" class="panel" aria-label="Credit score and utilization tracker">
+        <div class="panel-head">
+          <h2>Credit Score &amp; Utilization</h2>
+          <span id="creditDeltaBadge" class="status-tag">No score yet</span>
+        </div>
+        <div id="creditSummaryRow" class="kpi-grid"></div>
+        <div class="budget-row">
+          <div class="budget-top">
+            <span>CREDIT UTILIZATION</span>
+            <span id="creditUtilLabel">Set total credit limit below</span>
+          </div>
+          <div class="bar-track">
+            <div id="creditUtilBar" class="bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <form id="creditForm" class="inline-form">
+          <input id="creditScoreInput" type="number" min="300" max="900" placeholder="Score (300-900)" required aria-label="Credit score" />
+          <select id="creditBureauInput" aria-label="Credit bureau">
+            <option value="TransUnion">TransUnion</option>
+            <option value="Equifax">Equifax</option>
+            <option value="Credit Karma">Credit Karma</option>
+          </select>
+          <input id="creditNoteInput" type="text" placeholder="Note (optional)" aria-label="Credit score note" />
+          <button class="btn primary" type="submit">Log Score</button>
+        </form>
+        <div id="creditHistoryList" class="alerts-list"></div>
+      </section>
+
+      <!-- Recent Transactions -->
+      <section class="panel" aria-label="Recent transactions">
+        <div class="panel-head">
+          <h2>Recent Transactions</h2>
+          <span class="muted">Deduplicated ledger</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Merchant</th>
+                <th>Category</th>
+                <th>Source</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Safe Connectors & Settings -->
+      <div class="grid-2">
+        <section class="panel" aria-label="Safe financial connectors">
+          <div class="panel-head">
+            <h2>Safe Connections (No Passwords Stored)</h2>
+          </div>
+
+          <div class="connector-card">
+            <h3>Wealthsimple (SnapTrade — Read-Only)</h3>
+            <p id="snaptradeStatus" class="muted">Uses SnapTrade's hosted Connect portal; Wealthsimple password never touches VISI.</p>
+            <button id="connectSnaptradeBtn" class="btn primary" type="button">Connect Wealthsimple</button>
+          </div>
+
+          <div class="connector-card">
+            <h3>Canadian Banks (SimpleFIN — $15/yr)</h3>
+            <p id="simplefinStatus" class="muted">Paste a one-time read-only SimpleFIN setup token. Encrypted at rest.</p>
+            <form id="simplefinForm" class="inline-form">
+              <input id="simplefinToken" type="password" placeholder="SimpleFIN setup token" autocomplete="off" aria-label="SimpleFIN setup token" />
+              <button class="btn primary" type="submit">Connect</button>
+            </form>
+          </div>
+
+          <div class="connector-card">
+            <h3>Wise (Official Read-Only API — $0)</h3>
+            <p id="wiseStatus" class="muted">Create a Read-Only token in Wise → Settings → API tokens. No aggregator needed.</p>
+            <form id="wiseForm" class="inline-form">
+              <input id="wiseToken" type="password" placeholder="Wise read-only API token" autocomplete="off" aria-label="Wise read-only API token" />
+              <button class="btn primary" type="submit">Connect Wise</button>
+            </form>
+          </div>
+
+          <div class="connector-card">
+            <h3>CSV Bank Statement Upload ($0 Fallback)</h3>
+            <form id="csvForm" class="inline-form">
+              <input id="csvFile" type="file" accept=".csv,text/csv" aria-label="Upload CSV statement" />
+              <button class="btn secondary" type="submit">Import CSV</button>
+            </form>
+          </div>
+
+          <div class="connector-card">
+            <h3>Instant Bank Email / iOS Shortcut Webhook</h3>
+            <p class="muted">Forward bank purchase emails to <code>POST /api/v1/finance/ingest/alert</code> for instant blue-bubble audits.</p>
+            <div class="inline-form">
+              <button id="rotateIngestBtn" class="btn secondary" type="button">Generate New Bearer Token</button>
+            </div>
+            <code id="rotatedTokenBox" class="secret-code hidden"></code>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Auditor rules and security settings">
+          <div class="panel-head">
+            <h2>Auditor Rules &amp; Safety Caps</h2>
+          </div>
+          <form id="settingsForm" class="stack-form">
+            <label class="form-field">
+              <span>Tax Set-Aside Rate (%)</span>
+              <input id="setTaxRate" type="number" step="1" min="0" max="75" required />
+            </label>
+            <label class="form-field">
+              <span>Large Purchase Alert Threshold (CAD)</span>
+              <input id="setLargePurchase" type="number" step="1" min="1" required />
+            </label>
+            <div class="inline-form">
+              <label class="form-field grow">
+                <span>Bank Close Hour (24h, Toronto)</span>
+                <input id="setBankClose" type="number" min="9" max="22" required />
+              </label>
+              <label class="form-field grow">
+                <span>Reminder Lead (min)</span>
+                <input id="setBankLead" type="number" min="15" max="360" required />
+              </label>
+            </div>
+            <div class="inline-form">
+              <label class="form-field grow">
+                <span>Max Single Order Cap (CAD)</span>
+                <input id="setMaxSingle" type="number" min="1" step="1" required />
+              </label>
+              <label class="form-field grow">
+                <span>Max Daily Order Cap (CAD)</span>
+                <input id="setMaxDaily" type="number" min="1" step="1" required />
+              </label>
+            </div>
+            <label class="form-field">
+              <span>Total Credit Limit (CAD, for Utilization %)</span>
+              <input id="setCreditLimit" type="number" min="0" step="100" required />
+            </label>
+            <label class="inline-form muted">
+              <input id="setNotifyNotable" type="checkbox" style="flex:0; min-width:auto;" />
+              <span>Only text me for over-budget or out-of-the-ordinary purchases</span>
+            </label>
+            <button class="btn primary" type="submit">Save Rules</button>
+          </form>
+
+          <div class="connector-card">
+            <h3>Tracked Accounts</h3>
+            <div id="accountsList" class="accounts-list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/lab/static/finance.js"></script>
+</body>
+</html>

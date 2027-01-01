@@ -1,0 +1,43 @@
+services:
+  visi-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: visi-backend
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./personas:/app/personas
+      - ./assets/audio:/app/assets/audio
+      - ./raw_logs:/app/raw_logs
+      - ./data:/app/data
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: visi-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+  runpod-worker:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.runpod
+    container_name: visi-runpod-worker
+    environment:
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://host.docker.internal:8001/v1}
+      - LLM_API_KEY=${LLM_API_KEY:-not-required}
+      - TEXT_MODEL=${TEXT_MODEL:-qwen2.5:14b-instruct}
+      - VISION_MODEL=${VISION_MODEL:-qwen2.5-vl:7b-instruct}
+    restart: unless-stopped
+
+volumes:
+  qdrant_storage:

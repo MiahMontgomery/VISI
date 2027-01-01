@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VISI STEM Lab &amp; Handwriting Grader</title>
+  <link rel="stylesheet" href="/lab/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>STEM Lab</h1>
+      <span class="badge">iPad + Apple Pencil</span>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="control-group" for="agentSelect">
+        <span>Agent</span>
+        <select id="agentSelect" aria-label="Active Agent Persona"></select>
+      </label>
+
+      <label class="control-group" for="subjectSelect">
+        <span>Subject</span>
+        <select id="subjectSelect" aria-label="Subject">
+          <option value="mathematics">Mathematics</option>
+          <option value="physics">Physics</option>
+          <option value="circuits">Circuits</option>
+          <option value="chemistry">Chemistry</option>
+          <option value="general">General</option>
+        </select>
+      </label>
+
+      <div class="mode-toggle" role="group" aria-label="Canvas Engine">
+        <button id="modePencilBtn" class="seg-btn active" type="button">Pencil Pad</button>
+        <button id="modeExcalidrawBtn" class="seg-btn" type="button">Excalidraw</button>
+      </div>
+
+      <a class="tool-btn" href="/world">VR World</a>
+      <a class="tool-btn" href="/hub">Companion Hub</a>
+      <button id="submitWorkBtn" class="primary-btn" type="button">Submit Work</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Pane: Drawing Canvas -->
+    <section class="pane canvas-pane" aria-label="Handwriting Canvas">
+      <div class="toolbar" id="pencilToolbar">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="pen" type="button" title="Pen">Pen</button>
+          <button class="tool-btn" data-tool="highlighter" type="button" title="Highlighter">Highlight</button>
+          <button class="tool-btn" data-tool="eraser" type="button" title="Eraser">Erase</button>
+        </div>
+
+        <div class="swatch-group" aria-label="Ink Colors">
+          <button class="swatch active" data-color="#0f172a" style="background:#0f172a" aria-label="Charcoal"></button>
+          <button class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" aria-label="Blue"></button>
+          <button class="swatch" data-color="#dc2626" style="background:#dc2626" aria-label="Red"></button>
+          <button class="swatch" data-color="#059669" style="background:#059669" aria-label="Green"></button>
+          <button class="swatch" data-color="#d97706" style="background:#d97706" aria-label="Amber"></button>
+        </div>
+
+        <label class="slider-group" for="strokeWidth">
+          <span>Size</span>
+          <input id="strokeWidth" type="range" min="1" max="16" value="3" />
+        </label>
+
+        <div class="tool-group">
+          <select id="paperStyle" aria-label="Paper Background">
+            <option value="grid">Grid</option>
+            <option value="ruled">Ruled</option>
+            <option value="blank">Blank</option>
+          </select>
+          <label class="palm-toggle" title="Ignore touch input when using Apple Pencil">
+            <input id="palmRejectToggle" type="checkbox" />
+            <span>Pencil Only</span>
+          </label>
+        </div>
+
+        <div class="tool-group right-group">
+          <button id="undoBtn" class="tool-btn" type="button">Undo</button>
+          <button id="redoBtn" class="tool-btn" type="button">Redo</button>
+          <button id="clearBtn" class="tool-btn danger" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="pencilStage">
+        <canvas id="drawCanvas"></canvas>
+      </div>
+
+      <div class="excalidraw-stage hidden" id="excalidrawStage">
+        <div id="excalidrawMount" class="excalidraw-mount"></div>
+        <div id="excalidrawNotice" class="excalidraw-notice hidden">
+          Excalidraw could not load from CDN (offline mode). Switched back to the native Apple Pencil pad.
+        </div>
+      </div>
+
+      <div class="note-bar">
+        <input
+          id="studentNote"
+          type="text"
+          placeholder="Optional note or question for your agent (e.g., 'Check step 3 sign')..."
+        />
+      </div>
+    </section>
+
+    <!-- Right Pane: Tabbed Simulator Launcher -->
+    <section class="pane sim-pane" aria-label="Interactive Simulators">
+      <div class="sim-tabs" id="simTabs">
+        <button class="sim-tab active" data-sim="phet" type="button">PhET</button>
+        <button class="sim-tab" data-sim="falstad" type="button">Falstad Circuits</button>
+        <button class="sim-tab" data-sim="desmos" type="button">Desmos</button>
+        <div class="sim-actions">
+          <select id="simPresetSelect" aria-label="Simulation Preset"></select>
+          <a id="openExternalSim" class="tool-btn" href="#" target="_blank" rel="noopener">Open</a>
+        </div>
+      </div>
+
+      <div class="sim-frame-wrap">
+        <iframe
+          id="simFrame"
+          title="Interactive STEM Simulator"
+          allow="fullscreen; clipboard-read; clipboard-write"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          loading="lazy"
+        ></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- Collapsible Step-by-Step Grading Drawer -->
+  <aside id="feedbackDrawer" class="feedback-drawer collapsed" aria-live="polite">
+    <button id="drawerToggle" class="drawer-header" type="button">
+      <span class="drawer-title">Grading &amp; Feedback</span>
+      <span id="verdictPill" class="verdict-pill hidden"></span>
+      <span id="drawerStatus" class="drawer-status">Ready — draw your work and tap Submit Work</span>
+      <span class="drawer-chevron" aria-hidden="true">▲</span>
+    </button>
+    <div id="feedbackBody" class="drawer-body">
+      <p class="empty-state">Step-by-step vision grading results will appear here.</p>
+    </div>
+  </aside>
+
+  <script type="module" src="/lab/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Secrets & local env files (pass secrets via host env vars instead)
+.env
+.env.*
+!.env.example
+
+# Local runtime data & large raw logs
+data/
+raw_logs/
+
+# Python caches & tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# VCS & OS metadata
+.git/
+.gitignore
+.DS_Store

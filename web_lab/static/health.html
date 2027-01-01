@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VISI Health Hub — Apple Health &amp; Meal Photo Tracker</title>
+  <link rel="stylesheet" href="/lab/static/finance.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <h1>Health Hub</h1>
+      <span class="pill">Apple Health &amp; Meal Vision</span>
+    </div>
+    <nav class="controls" aria-label="Workspace navigation">
+      <a class="nav-btn" href="/hub">Hub</a>
+      <a class="nav-btn" href="/world">VR World</a>
+      <a class="nav-btn" href="/finance">Finance</a>
+      <a class="nav-btn active" href="/health-hub">Health</a>
+      <a class="nav-btn" href="/show">Morning Show</a>
+      <a class="nav-btn" href="/lab">STEM Lab</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="healthAuthNotice" class="auth-card hidden">
+      <h2>Sign In First</h2>
+      <p class="muted">Health data shares your private Master Password + 2FA session from the Finance Portal.</p>
+      <a class="btn primary full" href="/finance" style="text-align:center;text-decoration:none;">Unlock via Finance Portal</a>
+    </section>
+
+    <div id="healthDashboard" class="dashboard hidden">
+      <p id="healthToast" class="toast hidden" aria-live="polite"></p>
+
+      <section class="kpi-grid" aria-label="Today's health summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Calories Today</span>
+          <strong id="hkCalories" class="kpi-value">0 kcal</strong>
+          <span id="hkCaloriesGoal" class="muted">Goal: 2000 kcal</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Protein</span>
+          <strong id="hkProtein" class="kpi-value">0 g</strong>
+          <span id="hkProteinGoal" class="muted">Goal: 100 g</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Steps</span>
+          <strong id="hkSteps" class="kpi-value">0</strong>
+          <span id="hkStepsGoal" class="muted">Goal: 8000</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Sleep</span>
+          <strong id="hkSleep" class="kpi-value">0.0 h</strong>
+          <span id="hkSleepGoal" class="muted">Goal: 8.0 h</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Water</span>
+          <strong id="hkWater" class="kpi-value">0 ml</strong>
+          <span id="hkWaterGoal" class="muted">Goal: 2200 ml</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Workouts Today</span>
+          <strong id="hkWorkouts" class="kpi-value">0</strong>
+          <span id="hkWorkoutList" class="muted">Rest or move at your pace</span>
+        </article>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel" aria-label="Meal photo calorie estimator">
+          <div class="panel-head">
+            <h2>Snap a Meal Photo (Auto Calorie Estimate)</h2>
+            <span class="status-tag">Vision AI</span>
+          </div>
+          <p class="muted">Upload or take a photo of your food — estimates calories &amp; macros and logs it straight into today's total.</p>
+          <form id="photoForm" class="stack-form">
+            <input id="photoFile" type="file" accept="image/*" capture="environment" required aria-label="Meal photo" />
+            <input id="photoCaption" type="text" placeholder="Optional note (e.g. half portion, oat milk)" aria-label="Meal caption" />
+            <button id="analyzePhotoBtn" class="btn primary" type="submit">Estimate Calories &amp; Log Meal</button>
+          </form>
+          <div id="photoResult" class="alert-item info hidden"></div>
+        </section>
+
+        <section class="panel" aria-label="Quick meal and daily check-in">
+          <div class="panel-head">
+            <h2>Quick Log Meal / iOS Check-In</h2>
+          </div>
+          <form id="mealForm" class="stack-form">
+            <input id="mealDesc" type="text" placeholder="What did you eat?" required aria-label="Meal description" />
+            <div class="inline-form">
+              <input id="mealCal" type="number" min="0" placeholder="kcal" aria-label="Calories" />
+              <input id="mealPro" type="number" min="0" placeholder="Protein g" aria-label="Protein grams" />
+              <button class="btn primary" type="submit">Log Meal</button>
+            </div>
+          </form>
+          <form id="metricsForm" class="stack-form">
+            <div class="inline-form">
+              <input id="mSteps" type="number" min="0" placeholder="Steps" aria-label="Steps" />
+              <input id="mSleep" type="number" min="0" step="0.1" placeholder="Sleep hrs" aria-label="Sleep hours" />
+              <input id="mWater" type="number" min="0" placeholder="Water ml" aria-label="Water ml" />
+            </div>
+            <div class="inline-form">
+              <input id="mWorkout" type="text" placeholder="Workout (e.g. Pilates 35m)" aria-label="Workout" />
+              <button class="btn secondary" type="submit">Update Metrics</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel" aria-label="Today's meals">
+          <div class="panel-head">
+            <h2>Today's Meals</h2>
+            <span class="muted">Supportive fuel log</span>
+          </div>
+          <div id="mealsList" class="alerts-list"></div>
+        </section>
+
+        <section class="panel" aria-label="Apple iOS Health setup">
+          <div class="panel-head">
+            <h2>Connect Apple iOS Health</h2>
+            <span class="status-tag">$0 Shortcut</span>
+          </div>
+          <p class="muted">Send daily Apple Health steps, sleep, active calories, water, and workouts straight to your private server:</p>
+          <code id="iosIngestUrl" class="secret-code">POST https://&lt;your-visi-host&gt;/api/v1/health/ingest/ios</code>
+          <p class="muted">Header: <code>Authorization: Bearer &lt;your Finance Bearer Token&gt;</code></p>
+          <p class="muted">Works with both <strong>Apple Shortcuts</strong> (<code>{"steps": 6200, "sleep_hours": 7.5, "water_ml": 1800, "workout": "Walk 30m"}</code>) and the iOS <strong>Health Auto Export</strong> app (JSON webhook mode).</p>
+          <form id="goalsForm" class="stack-form">
+            <div class="inline-form">
+              <input id="gCal" type="number" min="800" placeholder="Cal goal" aria-label="Daily calorie goal" />
+              <input id="gPro" type="number" min="20" placeholder="Protein g" aria-label="Daily protein goal" />
+              <input id="gSteps" type="number" min="1000" placeholder="Steps" aria-label="Daily step goal" />
+              <button class="btn secondary" type="submit">Save Goals</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/lab/static/health.js"></script>
+</body>
+</html>

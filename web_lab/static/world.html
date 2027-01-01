@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VISI World — Hyperreal VR Lab, Cozy Worlds &amp; Cloud UE5 Studio</title>
+  <link rel="stylesheet" href="/lab/static/world.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <h1>VISI World</h1>
+      <span id="worldBadge" class="pill">Loading world...</span>
+      <span id="renderBadge" class="pill subtle">Local M1 3D</span>
+    </div>
+
+    <nav class="controls" aria-label="Workspace navigation">
+      <button id="vrModeBtn" class="btn secondary" type="button" title="Open WebXR on Meta Quest Browser">Enter VR</button>
+      <button id="streamToggleBtn" class="btn secondary" type="button">Cloud UE5</button>
+      <a class="nav-btn" href="/hub">Hub</a>
+      <a class="nav-btn active" href="/world">VR World</a>
+      <a class="nav-btn" href="/finance">Finance</a>
+      <a class="nav-btn" href="/health-hub">Health</a>
+      <a class="nav-btn" href="/show">Morning Show</a>
+      <a class="nav-btn" href="/lab">STEM Lab</a>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <!-- Full-viewport 3D / WebXR / Cloud Pixel Stream stage -->
+    <section class="viewport-wrap" aria-label="3D World Viewport">
+      <canvas id="worldCanvas"></canvas>
+      <canvas id="fallbackCanvas" class="hidden"></canvas>
+      <iframe id="pixelStreamFrame" class="stream-frame hidden" title="Cloud Unreal Engine 5 Pixel Stream" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
+
+      <div class="hud-top-left">
+        <span id="hudWorldName" class="hud-chip">Precision Chem &amp; Robotics Lab</span>
+        <span id="hudTelemetry" class="hud-chip mono">pH -- | T --°C | Arm --</span>
+      </div>
+
+      <div class="hud-bottom-left">
+        <span class="hud-hint">Drag: orbit &bull; Scroll: zoom &bull; WASD: move &bull; Meta Quest: open <code>/world</code> &amp; tap Enter VR</span>
+      </div>
+    </section>
+
+    <!-- Right-hand Studio Control Drawer -->
+    <aside class="studio-drawer" aria-label="World Studio Controls">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="worlds" role="tab" aria-selected="true" type="button">Worlds</button>
+        <button class="tab-btn" data-tab="lab" role="tab" aria-selected="false" type="button">Science Lab</button>
+        <button class="tab-btn" data-tab="personas" role="tab" aria-selected="false" type="button">Personas</button>
+        <button class="tab-btn" data-tab="vm" role="tab" aria-selected="false" type="button">Cloud VM</button>
+      </div>
+
+      <p id="statusToast" class="toast hidden" aria-live="polite"></p>
+
+      <!-- Tab 1: Worlds & Vibe AI -->
+      <section id="tab-worlds" class="tab-panel active" role="tabpanel">
+        <div class="section-head">
+          <h2>Environments</h2>
+          <span class="muted">Swap instantly</span>
+        </div>
+        <div id="worldList" class="world-grid"></div>
+
+        <hr class="divider" />
+        <h2>Generate Cozy / Cyberpunk World</h2>
+        <form id="generateWorldForm" class="stack">
+          <label class="field">
+            <span>World Name</span>
+            <input id="genWorldName" type="text" required placeholder="e.g. Rainy Neon Attic Loft" />
+          </label>
+          <label class="field">
+            <span>Aesthetic Prompt</span>
+            <textarea id="genWorldPrompt" rows="3" required placeholder="Cyberpunk rainy penthouse with warm tungsten lamps, velvet sofa, orchids, dark marble reflections..."></textarea>
+          </label>
+          <label class="field">
+            <span>Vibe Photo (extracts real color palette)</span>
+            <input id="genVibeImage" type="file" accept="image/*" />
+          </label>
+          <button class="btn primary" type="submit">Generate World Spec</button>
+        </form>
+
+        <div id="splatPromptBox" class="info-box hidden">
+          <div class="row-between">
+            <strong>3D Gaussian Splat Prompt</strong>
+            <button id="copySplatBtn" class="btn tiny" type="button">Copy</button>
+          </div>
+          <p id="splatPromptText" class="muted mono"></p>
+          <div id="paletteRow" class="palette-row"></div>
+        </div>
+
+        <hr class="divider" />
+        <h2>Import 3D Asset / Scan</h2>
+        <form id="uploadAssetForm" class="stack">
+          <label class="field">
+            <span>Upload <code>.glb</code>, <code>.gltf</code>, <code>.vrm</code>, <code>.splat</code>, <code>.spz</code>, <code>.ply</code></span>
+            <input id="assetFileInput" type="file" accept=".glb,.gltf,.vrm,.splat,.spz,.ply,.hdr" required />
+          </label>
+          <button class="btn secondary" type="submit">Attach Asset to Active World</button>
+        </form>
+        <div id="assetList" class="muted small-list"></div>
+      </section>
+
+      <!-- Tab 2: Chem, Robotics & Bio-Math Lab -->
+      <section id="tab-lab" class="tab-panel" role="tabpanel">
+        <h2>Chemistry &amp; Fluid Reaction</h2>
+        <div class="stack">
+          <label class="field">
+            <span>Experiment Preset</span>
+            <select id="chemPresetSelect"></select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Molarity A (M)</span>
+              <input id="chemMolA" type="number" step="0.05" min="0.001" max="10" value="0.85" />
+            </label>
+            <label class="field">
+              <span>Molarity B (M)</span>
+              <input id="chemMolB" type="number" step="0.05" min="0.001" max="10" value="0.80" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Elapsed (s)</span>
+              <input id="chemElapsed" type="number" step="1" min="0" max="600" value="12" />
+            </label>
+            <label class="checkbox-field">
+              <input id="chemUvToggle" type="checkbox" />
+              <span>365 nm UV Blacklight</span>
+            </label>
+          </div>
+          <button id="runChemBtn" class="btn primary" type="button">Run Reaction Solver</button>
+        </div>
+        <div id="chemReadout" class="info-box mono">Ready.</div>
+
+        <hr class="divider" />
+        <h2>Glovebox 4-DOF Robotics IK</h2>
+        <div class="stack">
+          <div class="grid-3">
+            <label class="field">
+              <span>X (m)</span>
+              <input id="robX" type="number" step="0.02" min="0.1" max="0.58" value="0.34" />
+            </label>
+            <label class="field">
+              <span>Y (m)</span>
+              <input id="robY" type="number" step="0.02" min="-0.35" max="0.35" value="0.00" />
+            </label>
+            <label class="field">
+              <span>Z (m)</span>
+              <input id="robZ" type="number" step="0.02" min="0.02" max="0.45" value="0.14" />
+            </label>
+          </div>
+          <div class="row-gap">
+            <button id="solveIkBtn" class="btn secondary grow" type="button">Move Arm (IK)</button>
+            <button id="runSeqBtn" class="btn primary grow" type="button">Run 96-Well Seq</button>
+          </div>
+        </div>
+        <div id="robReadout" class="info-box mono">IK idle.</div>
+
+        <hr class="divider" />
+        <h2>Biology &amp; Quantum Hologram</h2>
+        <div class="row-gap">
+          <button id="bioDnaBtn" class="btn secondary grow" type="button">B-DNA</button>
+          <button id="bioOrbitalBtn" class="btn secondary grow" type="button">H 2p<sub>z</sub></button>
+          <button id="bioOrbital3dBtn" class="btn secondary grow" type="button">H 3d<sub>z²</sub></button>
+          <button id="bioOdeBtn" class="btn secondary grow" type="button">ODE</button>
+        </div>
+        <div id="bioReadout" class="info-box mono">Hologram: B-DNA double helix (24 bp).</div>
+        <canvas id="odeCanvas" class="ode-chart hidden" width="320" height="120"></canvas>
+      </section>
+
+      <!-- Tab 3: Persona Hangout -->
+      <section id="tab-personas" class="tab-panel" role="tabpanel">
+        <h2>Hangout Companions</h2>
+        <p class="muted">Select who is standing inside this world with you (loaded dynamically from your YAML roster).</p>
+        <div id="personaRoster" class="persona-chips"></div>
+
+        <div class="stack" style="margin-top: 10px;">
+          <label class="field">
+            <span>Chat With</span>
+            <select id="chatAgentSelect"></select>
+          </label>
+        </div>
+
+        <div id="worldChatLog" class="chat-log" aria-live="polite">
+          <p class="muted">Pick a world and say hi — your companion sees live chemistry, robotics, and room context.</p>
+        </div>
+
+        <form id="worldChatForm" class="chat-compose">
+          <input id="worldChatInput" type="text" placeholder="Ask about the beaker, arm angles, or just chill..." autocomplete="off" />
+          <button class="btn primary" type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- Tab 4: Cloud GPU VM (Unreal Engine 5.5 + MetaHumans) -->
+      <section id="tab-vm" class="tab-panel" role="tabpanel">
+        <h2>Cloud GPU VM (Zero-Compromise UE5)</h2>
+        <p class="muted">Keep running on your M1 Mac for free today, or link a remote RTX 4090/5090 VM running Unreal Engine 5.5, Lumen, MetaHumans &amp; Pixel Streaming.</p>
+
+        <div id="vmStatusBox" class="info-box mono">Checking VM status...</div>
+
+        <form id="vmConfigForm" class="stack">
+          <label class="field">
+            <span>Compute Provider</span>
+            <select id="vmProvider">
+              <option value="local_webxr">Local Mac M1 (WebGL2 / WebXR — $0/hr)</option>
+              <option value="tensordock_windows">TensorDock Windows RTX 4090 (~$0.45–$0.85/hr)</option>
+              <option value="shadow_pc">Shadow PC Power (~$50/mo flat)</option>
+              <option value="vast_ai_linux">Vast.ai RTX 4090/5090 Linux Container</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>UNREAL_MCP_URL</span>
+            <input id="vmMcpUrl" type="url" placeholder="http://YOUR_VM_IP:8000/mcp" />
+          </label>
+          <label class="field">
+            <span>VR_PIXEL_STREAM_URL</span>
+            <input id="vmStreamUrl" type="url" placeholder="http://YOUR_VM_IP:8088" />
+          </label>
+          <label class="checkbox-field">
+            <input id="vmMockMode" type="checkbox" checked />
+            <span>Keep mock UE5 MCP mode (safe local preview)</span>
+          </label>
+          <button class="btn primary" type="submit">Save VM Settings</button>
+        </form>
+
+        <hr class="divider" />
+        <h2>Ready-to-Run Bootstrap Scripts</h2>
+        <div class="info-box">
+          <div class="row-between">
+            <strong>Windows RTX VM (UE5.5 + Meta Quest)</strong>
+            <button id="copyWinScriptBtn" class="btn tiny" type="button">Copy</button>
+          </div>
+          <code id="winScriptCmd" class="cmd-line">powershell -ExecutionPolicy Bypass -File scripts\setup_ue5_vm.ps1</code>
+        </div>
+        <div class="info-box">
+          <div class="row-between">
+            <strong>Vast.ai Linux Container (Pixel Stream)</strong>
+            <button id="copyVastScriptBtn" class="btn tiny" type="button">Copy</button>
+          </div>
+          <code id="vastScriptCmd" class="cmd-line">bash scripts/setup_vast_ue5_stream.sh</code>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/lab/static/world.js"></script>
+</body>
+</html>
